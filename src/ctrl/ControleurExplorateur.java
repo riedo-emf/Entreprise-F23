@@ -5,7 +5,6 @@ import java.util.Comparator;
 import models.*;
 import services.ComparateurDatePuisTaille;
 import services.ComparateurTaille;
-import services.ExporteurElementTexte;
 import views.VueExplorateur;
 import services.ComparateurTypePuisNom;
 import services.ServiceIndexationFichiers;
@@ -26,6 +25,13 @@ public final class ControleurExplorateur {
     // type. Ce type devra avoir une méthode "arreter()", "jouer()" et
     // "getDureeSecondes()"
     private IJouable enLecture;
+    
+    // référence au service Historique
+    private Historique his;
+
+    // suivant / precedent
+    private boolean suivant;
+    private boolean precedent;
 
     /**
      * Relie les callbacks de la vue et affiche le dossier initial.
@@ -36,6 +42,9 @@ public final class ControleurExplorateur {
      */
     public ControleurExplorateur(VueExplorateur vue, Dossier racine) {
         this.vue = vue;
+        this.his = new Historique(racine);
+        suivant = false;
+        precedent = false;
         courant = racine;
         vue.surSelection(this::selectionner);
         vue.surTri(this::afficher);
@@ -44,8 +53,6 @@ public final class ControleurExplorateur {
         vue.surImprimer(this::imprimer);
         vue.surJouer(this::jouer);
         vue.surArreter(this::arreter);
-        vue.surExporter(this::exporter);
-        vue.surRechercheIndex(this::IndexationFichiers);
         afficher();
     }/*
       * Der Konstruktor initialisiert den Controller, speichert die View und das
@@ -99,9 +106,8 @@ public final class ControleurExplorateur {
         Element element = vue.getSelection();
 
         boolean imprimable = element instanceof IImprimable;
-        boolean estUnDossier = element instanceof Dossier;
-        boolean estExportable = !(element instanceof Dossier);
-        vue.afficherExportDisponible(estExportable);
+        boolean estUnDossier = element instanceof Dossier; 
+
         vue.afficherActions(imprimable, estUnDossier);
 
         if (element instanceof IJouable jouable) {
@@ -118,6 +124,10 @@ public final class ControleurExplorateur {
     private void remonter() {
         if (courant.getParent() != null) {
             courant = courant.getParent();
+            his.ajouterDos(courant);
+            suivant = his.suivantPossible();
+            precedent = his.precedentPossible();
+            vue.afficherHistorique(precedent, suivant);
             afficher();
         }
     }
@@ -129,6 +139,10 @@ public final class ControleurExplorateur {
 
         if (vue.getSelection() instanceof Dossier dossier) {
             courant = dossier;
+            his.ajouterDos(dossier); // actualiser l'historique
+            precedent = true;
+            suivant = false;
+            vue.afficherHistorique(precedent, suivant);
             afficher();
         }
     }
@@ -207,5 +221,4 @@ public final class ControleurExplorateur {
         vue.afficherChemin(emplacement + "/", courant.getParent() != null);
         actualiserActions();
     }
-
 }
