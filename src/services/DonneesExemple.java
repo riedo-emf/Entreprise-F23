@@ -33,6 +33,7 @@ public final class DonneesExemple {
         racine.ajouter(new VideoMp4("presentation", dateDeBase.minusDays(2), 5000000, 120));
         racine.ajouter(new AudioMp3("musique", dateDeBase, 3000000, 180));
         racine.ajouter(new Dossier("Vide", dateDeBase.plusDays(1).withHour(14)));
+        racine.ajouter(new ImageJpeg("Boubacar", dateDeBase.plusDays(2), 15000));
         return racine;
     }
 }
