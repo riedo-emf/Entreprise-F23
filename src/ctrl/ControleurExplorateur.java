@@ -5,8 +5,9 @@ import java.util.Comparator;
 import models.*;
 import services.ComparateurDatePuisTaille;
 import services.ComparateurTaille;
-import services.Historique;
 import views.VueExplorateur;
+import services.ComparateurTypePuisNom;
+import services.ServiceIndexationFichiers;
 
 /**
  * Coordonne les événements de la vue, la navigation, les tris et les actions du
@@ -15,7 +16,6 @@ import views.VueExplorateur;
  * des fichiers.
  */
 public final class ControleurExplorateur {
-
     // Référence de la vue
     private final VueExplorateur vue;
 
@@ -35,7 +35,7 @@ public final class ControleurExplorateur {
 
     /**
      * Relie les callbacks de la vue et affiche le dossier initial.
-     * À appeler sur le thread de gestion des événements Swing.
+     * À appeler le thread de gestion des événements Swing.
      *
      * @param vue    vue non nulle à piloter
      * @param racine dossier initial non nul
@@ -53,11 +53,38 @@ public final class ControleurExplorateur {
         vue.surImprimer(this::imprimer);
         vue.surJouer(this::jouer);
         vue.surArreter(this::arreter);
-        vue.surPrecedent(this::precedent);
-        vue.surSuivant(this::suivant);
         afficher();
+    }/*
+      * Der Konstruktor initialisiert den Controller, speichert die View und das
+      * Wurzelverzeichnis, verbindet alle Buttons bzw.
+      * Events mit den entsprechenden Methoden (ouvrir, imprimer, exporter usw.) und
+      * zeigt anschliessend den Inhalt des aktuellen
+      * Verzeichnisses mit afficher() an.
+      */
+
+    private void exporter() {
+        Element e = vue.getSelection(); // Récupèrer l'élément que l'utilisateur sélectionne
+        // Hier wird das aktuell ausgewählte Element aus der Ansicht geholt und in der
+        // Variable e gespeichert.
+
+        IExporteur<Element> exportable = new ExporteurElementTexte(); // Hier wird ein Objekt der Klasse
+                                                                      // ExporteurElementTexte erstellt.
+        vue.afficherStatut(exportable.exporter(e)); // Die Methode exportiert das Element e und gibt normalerweise eine
+                                                    // Meldung zurück
+
     }
 
+    /**
+     * inplémentatino Service indexation Fifhier 
+     * 
+     */
+    private void IndexationFichiers(){
+        ServiceIndexationFichiers index = new ServiceIndexationFichiers();
+        ArrayList<Fichier> poisson = index.initialiseFiles(courant);
+        index.initialiseList(poisson);
+        ArrayList<Element> poisson2 = new ArrayList<>(index.getFilesListType(vue.getTypeRecherche()));
+        vue.afficherElements(poisson2);
+    }
     /**
      * Arrête la lecture en cours et adapte les actions à la nouvelle sélection.
      */
@@ -79,7 +106,7 @@ public final class ControleurExplorateur {
         Element element = vue.getSelection();
 
         boolean imprimable = element instanceof IImprimable;
-        boolean estUnDossier = element instanceof Dossier;
+        boolean estUnDossier = element instanceof Dossier; 
 
         vue.afficherActions(imprimable, estUnDossier);
 
@@ -159,6 +186,7 @@ public final class ControleurExplorateur {
         }
     }
 
+
     /**
      * Trie une copie du contenu, réinitialise la sélection et actualise le chemin.
      * Le contenu du modèle conserve son ordre d'insertion.
@@ -175,6 +203,10 @@ public final class ControleurExplorateur {
             case 2:
                 comparateur = new ComparateurDatePuisTaille();
                 break;
+            case 3:
+                // Type (sans casse), puis nom (sans casse) à type égal
+                comparateur = new ComparateurTypePuisNom();
+                break;
             default:
                 comparateur = Comparator.naturalOrder();
         }
@@ -188,19 +220,5 @@ public final class ControleurExplorateur {
         }
         vue.afficherChemin(emplacement + "/", courant.getParent() != null);
         actualiserActions();
-    }
-    public void precedent(){
-        courant = his.precedent();
-        suivant = his.suivantPossible();
-        precedent = his.precedentPossible();
-        afficher();
-        vue.afficherHistorique(precedent, suivant);
-    }
-    public void suivant(){
-        courant = his.suivant();
-        suivant = his.suivantPossible();
-        precedent = his.precedentPossible();
-        afficher();
-        vue.afficherHistorique(precedent, suivant);
     }
 }
