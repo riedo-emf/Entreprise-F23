@@ -8,6 +8,7 @@ import services.ComparateurTaille;
 import services.ExporteurElementTexte;
 import views.VueExplorateur;
 import services.ComparateurTypePuisNom;
+import services.ServiceIndexationFichiers;
 
 /**
  * Coordonne les événements de la vue, la navigation, les tris et les actions du
@@ -44,6 +45,7 @@ public final class ControleurExplorateur {
         vue.surJouer(this::jouer);
         vue.surArreter(this::arreter);
         vue.surExporter(this::exporter);
+        vue.surRechercheIndex(this::IndexationFichiers);
         afficher();
     }/*
       * Der Konstruktor initialisiert den Controller, speichert die View und das
@@ -65,6 +67,17 @@ public final class ControleurExplorateur {
 
     }
 
+    /**
+     * inplémentatino Service indexation Fifhier 
+     * 
+     */
+    private void IndexationFichiers(){
+        ServiceIndexationFichiers index = new ServiceIndexationFichiers();
+        ArrayList<Fichier> poisson = index.initialiseFiles(courant);
+        index.initialiseList(poisson);
+        ArrayList<Element> poisson2 = new ArrayList<>(index.getFilesListType(vue.getTypeRecherche()));
+        vue.afficherElements(poisson2);
+    }
     /**
      * Arrête la lecture en cours et adapte les actions à la nouvelle sélection.
      */
