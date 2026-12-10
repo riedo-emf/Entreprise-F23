@@ -5,7 +5,9 @@ import java.util.Comparator;
 import models.*;
 import services.ComparateurDatePuisTaille;
 import services.ComparateurTaille;
+import services.ExporteurElementTexte;
 import views.VueExplorateur;
+import services.ComparateurTypePuisNom;
 import services.ServiceIndexationFichiers;
 
 /**
@@ -15,20 +17,19 @@ import services.ServiceIndexationFichiers;
  * des fichiers.
  */
 public final class ControleurExplorateur {
-
     // Référence de la vue
     private final VueExplorateur vue;
 
     private Dossier courant;
 
-    // Référence du media en cours de lecture; null si aucun. 
+    // Référence du media en cours de lecture; null si aucun.
     // type. Ce type devra avoir une méthode "arreter()", "jouer()" et
     // "getDureeSecondes()"
     private IJouable enLecture;
 
     /**
      * Relie les callbacks de la vue et affiche le dossier initial.
-     * À appeler sur le thread de gestion des événements Swing.
+     * À appeler le thread de gestion des événements Swing.
      *
      * @param vue    vue non nulle à piloter
      * @param racine dossier initial non nul
@@ -43,8 +44,27 @@ public final class ControleurExplorateur {
         vue.surImprimer(this::imprimer);
         vue.surJouer(this::jouer);
         vue.surArreter(this::arreter);
+        vue.surExporter(this::exporter);
         vue.surRechercheIndex(this::IndexationFichiers);
         afficher();
+    }/*
+      * Der Konstruktor initialisiert den Controller, speichert die View und das
+      * Wurzelverzeichnis, verbindet alle Buttons bzw.
+      * Events mit den entsprechenden Methoden (ouvrir, imprimer, exporter usw.) und
+      * zeigt anschliessend den Inhalt des aktuellen
+      * Verzeichnisses mit afficher() an.
+      */
+
+    private void exporter() {
+        Element e = vue.getSelection(); // Récupèrer l'élément que l'utilisateur sélectionne
+        // Hier wird das aktuell ausgewählte Element aus der Ansicht geholt und in der
+        // Variable e gespeichert.
+
+        IExporteur<Element> exportable = new ExporteurElementTexte(); // Hier wird ein Objekt der Klasse
+                                                                      // ExporteurElementTexte erstellt.
+        vue.afficherStatut(exportable.exporter(e)); // Die Methode exportiert das Element e und gibt normalerweise eine
+                                                    // Meldung zurück
+
     }
 
     /**
@@ -79,8 +99,9 @@ public final class ControleurExplorateur {
         Element element = vue.getSelection();
 
         boolean imprimable = element instanceof IImprimable;
-        boolean estUnDossier = element instanceof Dossier; 
-
+        boolean estUnDossier = element instanceof Dossier;
+        boolean estExportable = !(element instanceof Dossier);
+        vue.afficherExportDisponible(estExportable);
         vue.afficherActions(imprimable, estUnDossier);
 
         if (element instanceof IJouable jouable) {
@@ -105,7 +126,7 @@ public final class ControleurExplorateur {
      * Ouvre la sélection si elle désigne un dossier.
      */
     private void ouvrir() {
-        
+
         if (vue.getSelection() instanceof Dossier dossier) {
             courant = dossier;
             afficher();
@@ -118,7 +139,7 @@ public final class ControleurExplorateur {
     private void imprimer() {
         Element e = vue.getSelection();
         if (e instanceof IImprimable) {
-            
+
             IImprimable imprimable = (IImprimable) e;
             vue.afficherStatut(imprimable.imprimer());
         }
@@ -129,9 +150,9 @@ public final class ControleurExplorateur {
      */
     private void jouer() {
         Element e = vue.getSelection();
-        
+
         if (e instanceof IJouable) {
-            
+
             IJouable jouable = (IJouable) e;
             enLecture = jouable;
             vue.afficherStatut(jouable.jouer());
@@ -144,12 +165,13 @@ public final class ControleurExplorateur {
     private void arreter() {
         Element e = vue.getSelection();
         if (e instanceof IJouable) {
-            
+
             IJouable jouable = (IJouable) e;
             vue.afficherStatut(jouable.arreter());
             enLecture = null;
         }
     }
+
 
     /**
      * Trie une copie du contenu, réinitialise la sélection et actualise le chemin.
@@ -167,6 +189,10 @@ public final class ControleurExplorateur {
             case 2:
                 comparateur = new ComparateurDatePuisTaille();
                 break;
+            case 3:
+                // Type (sans casse), puis nom (sans casse) à type égal
+                comparateur = new ComparateurTypePuisNom();
+                break;
             default:
                 comparateur = Comparator.naturalOrder();
         }
@@ -181,4 +207,5 @@ public final class ControleurExplorateur {
         vue.afficherChemin(emplacement + "/", courant.getParent() != null);
         actualiserActions();
     }
+
 }
