@@ -5,6 +5,7 @@ import java.util.Comparator;
 import models.*;
 import services.ComparateurDatePuisTaille;
 import services.ComparateurTaille;
+import services.ExporteurElementTexte;
 import views.VueExplorateur;
 import services.ComparateurTypePuisNom;
 
@@ -15,7 +16,6 @@ import services.ComparateurTypePuisNom;
  * des fichiers.
  */
 public final class ControleurExplorateur {
-
     // Référence de la vue
     private final VueExplorateur vue;
 
@@ -28,7 +28,7 @@ public final class ControleurExplorateur {
 
     /**
      * Relie les callbacks de la vue et affiche le dossier initial.
-     * À appeler sur le thread de gestion des événements Swing.
+     * À appeler le thread de gestion des événements Swing.
      *
      * @param vue    vue non nulle à piloter
      * @param racine dossier initial non nul
@@ -43,7 +43,26 @@ public final class ControleurExplorateur {
         vue.surImprimer(this::imprimer);
         vue.surJouer(this::jouer);
         vue.surArreter(this::arreter);
+        vue.surExporter(this::exporter);
         afficher();
+    }/*
+      * Der Konstruktor initialisiert den Controller, speichert die View und das
+      * Wurzelverzeichnis, verbindet alle Buttons bzw.
+      * Events mit den entsprechenden Methoden (ouvrir, imprimer, exporter usw.) und
+      * zeigt anschliessend den Inhalt des aktuellen
+      * Verzeichnisses mit afficher() an.
+      */
+
+    private void exporter() {
+        Element e = vue.getSelection(); // Récupèrer l'élément que l'utilisateur sélectionne
+        // Hier wird das aktuell ausgewählte Element aus der Ansicht geholt und in der
+        // Variable e gespeichert.
+
+        IExporteur<Element> exportable = new ExporteurElementTexte(); // Hier wird ein Objekt der Klasse
+                                                                      // ExporteurElementTexte erstellt.
+        vue.afficherStatut(exportable.exporter(e)); // Die Methode exportiert das Element e und gibt normalerweise eine
+                                                    // Meldung zurück
+
     }
 
     /**
@@ -68,7 +87,8 @@ public final class ControleurExplorateur {
 
         boolean imprimable = element instanceof IImprimable;
         boolean estUnDossier = element instanceof Dossier;
-
+        boolean estExportable = !(element instanceof Dossier);
+        vue.afficherExportDisponible(estExportable);
         vue.afficherActions(imprimable, estUnDossier);
 
         if (element instanceof IJouable jouable) {
@@ -139,7 +159,7 @@ public final class ControleurExplorateur {
         }
     }
 
-    
+
     /**
      * Trie une copie du contenu, réinitialise la sélection et actualise le chemin.
      * Le contenu du modèle conserve son ordre d'insertion.
