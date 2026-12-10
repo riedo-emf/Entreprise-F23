@@ -7,6 +7,7 @@ import services.ComparateurDatePuisTaille;
 import services.ComparateurTaille;
 import services.ExporteurElementTexte;
 import views.VueExplorateur;
+import services.ComparateurTypePuisNom;
 
 /**
  * Coordonne les événements de la vue, la navigation, les tris et les actions du
@@ -158,6 +159,7 @@ public final class ControleurExplorateur {
         }
     }
 
+
     /**
      * Trie une copie du contenu, réinitialise la sélection et actualise le chemin.
      * Le contenu du modèle conserve son ordre d'insertion.
@@ -174,6 +176,10 @@ public final class ControleurExplorateur {
             case 2:
                 comparateur = new ComparateurDatePuisTaille();
                 break;
+            case 3:
+                // Type (sans casse), puis nom (sans casse) à type égal
+                comparateur = new ComparateurTypePuisNom();
+                break;
             default:
                 comparateur = Comparator.naturalOrder();
         }
@@ -188,4 +194,5 @@ public final class ControleurExplorateur {
         vue.afficherChemin(emplacement + "/", courant.getParent() != null);
         actualiserActions();
     }
+
 }
